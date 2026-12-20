@@ -1,1 +1,424 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WireGuard4582 — پنل مدیریت</title>
+  <style>
+    :root {
+      --bg: #eef5fc;
+      --bg-grid: #e3effa;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #dbeafe;
+      --blue-1: #22b8f0;
+      --blue-2: #0b84c6;
+      --ok-bg: #dcfce7;
+      --ok-tx: #15803d;
+      --off-bg: #fee2e2;
+      --off-tx: #dc2626;
+      --warn-1: #f59e0b;
+      --warn-2: #ea580c;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+      background-size: 28px 28px;
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .login-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .login-title { margin: 0 0 6px; font-size: 1.3rem; font-weight: 900; color: var(--blue-2); }
+    .login-sub { margin: 0 0 18px; color: var(--muted); font-size: 0.85rem; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; color: #334155; }
+    .field input, .field select {
+      width: 100%; padding: 12px; border-radius: 13px; border: 1px solid #cbd5e1;
+      background: #f8fafc; font-size: 0.92rem; direction: ltr; text-align: left;
+    }
+    .err { color: var(--off-tx); font-size: 0.84rem; font-weight: 700; margin-bottom: 10px; min-height: 20px; }
+    .app { max-width: 560px; margin: 0 auto; padding: 14px 14px 48px; }
+    .topbar {
+      position: sticky; top: 10px; z-index: 20;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+      border: 1px solid var(--line); border-radius: 20px; padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow);
+    }
+    .top-left { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      width: 40px; height: 40px; border-radius: 12px; border: 0; cursor: pointer;
+      display: grid; place-items: center; font-size: 18px; font-weight: 700;
+      background: #e0f2fe; color: var(--blue-2);
+    }
+    .icon-btn.power { background: #fee2e2; color: #ef4444; }
+    .brand-pill {
+      height: 40px; padding: 0 14px; border-radius: 12px; border: 0; cursor: pointer;
+      background: linear-gradient(135deg, var(--blue-1), var(--blue-2));
+      color: #fff; font-weight: 800; font-size: 0.85rem;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+      padding: 18px; margin-top: 14px; box-shadow: var(--shadow);
+    }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+      padding: 16px; box-shadow: var(--shadow);
+    }
+    .stat-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 0.85rem; }
+    .stat-num { font-size: 1.9rem; font-weight: 900; margin-top: 8px; }
+    .stat-sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+    .section-title { font-size: 1rem; font-weight: 800; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .btn {
+      border: 0; border-radius: 14px; padding: 11px 14px; font-weight: 800;
+      cursor: pointer; color: #fff; font-size: 0.86rem;
+    }
+    .btn-blue { background: linear-gradient(90deg, var(--blue-1), var(--blue-2)); }
+    .btn-orange { background: linear-gradient(90deg, var(--warn-1), var(--warn-2)); }
+    .btn-soft { background: #e2e8f0; color: var(--text); }
+    .btn-green { background: #16a34a; }
+    .server-row {
+      display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
+      padding: 13px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .server-row:last-child { border-bottom: 0; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; }
+    .badge.on { background: var(--ok-bg); color: var(--ok-tx); }
+    .badge.off { background: var(--off-bg); color: var(--off-tx); }
+    .meta-col { text-align: center; font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+    .name-col { text-align: right; font-weight: 800; font-size: 0.92rem; }
+    .name-sub { font-size: 0.74rem; color: var(--muted); font-weight: 600; direction: ltr; }
+    .ring-wrap { display: grid; place-items: center; margin: 12px 0; }
+    .ring {
+      width: 170px; height: 170px; border-radius: 50%;
+      background: conic-gradient(#6366f1 0% 94%, #e2e8f0 94% 100%);
+      display: grid; place-items: center;
+    }
+    .ring-inner {
+      width: 132px; height: 132px; border-radius: 50%; background: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .kv { display: flex; justify-content: space-between; align-items: center; padding: 11px 4px; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; gap: 12px; }
+    .kv:last-child { border-bottom: 0; }
+    .sub-box { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .sub-input {
+      flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--line); background: #f8fafc; direction: ltr; font-size: 0.8rem;
+    }
+    .drawer-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: none; z-index: 50;
+    }
+    .drawer {
+      position: fixed; top: 0; right: 0; width: min(340px, 88vw); height: 100%;
+      background: #fff; padding: 20px; overflow-y: auto; box-shadow: -10px 0 30px rgba(0,0,0,0.12);
+    }
+    .menu-btn {
+      width: 100%; border: 0; border-radius: 16px; padding: 14px 16px; margin-bottom: 10px;
+      color: #fff; font-weight: 800; font-size: 0.95rem; text-align: right; cursor: pointer;
+      background: linear-gradient(90deg, var(--blue-1), var(--blue-2));
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 12px;
+      font-weight: 700; font-size: 0.85rem; display: none; z-index: 80;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrap" id="loginScreen">
+    <form class="login-card" id="loginForm">
+      <h1 class="login-title">ورود به پنل WireGuard4582</h1>
+      <p class="login-sub">نام کاربری و رمز عبور مدیریت را وارد کنید.</p>
+      <div class="field">
+        <label for="loginUser">نام کاربری</label>
+        <input id="loginUser" type="text" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="loginPass">رمز عبور</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required />
+      </div>
+      <div class="err" id="loginError"></div>
+      <button class="btn btn-blue" style="width:100%;" type="submit">ورود</button>
+    </form>
+  </div>
 
+  <div class="app hidden" id="panelApp">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="icon-btn" onclick="openDrawer()" aria-label="منو">☰</button>
+        <button class="icon-btn" onclick="showTab('settings')" aria-label="تنظیمات">⚙</button>
+        <button class="icon-btn power" onclick="togglePower()" aria-label="وضعیت">⏻</button>
+      </div>
+      <button class="brand-pill" onclick="showTab('dashboard')">👑 WireGuard4582</button>
+    </header>
+
+    <section id="tab-dashboard">
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-head"><span>کل کانفیگ‌ها</span><span>📦</span></div>
+          <div class="stat-num" id="statTotal">6</div>
+          <div class="stat-sub">سرورهای مرتب‌شده</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-head"><span>کانفیگ‌های فعال</span><span>⚡</span></div>
+          <div class="stat-num" id="statActive">4</div>
+          <div class="stat-sub">آماده استفاده</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-head"><span>مجموع حجم</span><span>🗄</span></div>
+          <div class="stat-num">14.1<span style="font-size:1rem">GB</span></div>
+          <div class="stat-sub">حجم اختصاص‌یافته</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-head"><span>منقضی‌شده</span><span>🕒</span></div>
+          <div class="stat-num" id="statExpired">2</div>
+          <div class="stat-sub">نیازمند تمدید</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>سرورهای WireGuard4582 (به ترتیب)</span>
+          <span class="badge on" id="panelStateBadge">فعال</span>
+        </div>
+        <div id="dashServers"></div>
+      </div>
+    </section>
+
+    <section id="tab-users" class="hidden">
+      <div class="card">
+        <div class="section-title"><span>کانفیگ‌های WireGuard4582</span></div>
+        <div id="usersList"></div>
+      </div>
+    </section>
+
+    <section id="tab-subview" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="color:var(--blue-2);font-weight:800;font-size:0.85rem;">WireGuard Subscription</div>
+            <div style="font-size:1.3rem;font-weight:900;" id="viewName">سرور جدید</div>
+          </div>
+          <span class="badge on" id="viewState">فعال</span>
+        </div>
+        <div class="ring-wrap">
+          <div class="ring">
+            <div class="ring-inner">
+              <strong style="font-size:1.6rem;">94%</strong>
+              <span style="font-size:0.78rem;color:var(--muted);">زمان باقی‌مانده</span>
+            </div>
+          </div>
+        </div>
+        <div class="kv"><span>حجم:</span><strong id="viewVolume">1.0GB</strong></div>
+        <div class="kv"><span>زمان:</span><strong id="viewTime">30/روز</strong></div>
+        <div class="kv"><span>کاربر:</span><strong id="viewUser">misi453743</strong></div>
+        <div class="kv"><span>اسم:</span><strong id="viewTitle">سرور جدید</strong></div>
+        <div class="kv"><span>ایپی:</span><strong id="viewIp" style="direction:ltr">10.66.66.2/32</strong></div>
+        <div class="kv"><span>سرور:</span><strong id="viewServer">سرور جدید</strong></div>
+        <div class="kv"><span>سیم کارت:</span><strong id="viewSim">ایرانسل</strong></div>
+
+        <div class="sub-box">
+          <input id="viewSubLink" class="sub-input" readonly />
+          <button class="btn btn-soft" onclick="copySub()">🔗 کپی لینک اشتراک</button>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-blue" onclick="downloadCurrentConf()">⬇ دانلود فایل کانفیگ (.conf)</button>
+        <button class="btn btn-orange" onclick="toast('اپ رسمی WireGuard را از فروشگاه نصب کنید')">🤖 دانلود WireGuard</button>
+        <button class="btn btn-soft" onclick="showTab('dashboard')">بازگشت به داشبورد</button>
+      </div>
+    </section>
+
+    <section id="tab-create-wg" class="hidden">
+      <div class="card">
+        <div class="section-title"><span>ساخت وایرگارد (WireGuard4582)</span></div>
+        <div class="field"><label>نام پروفایل</label><input id="wgName" value="WireGuard4582" /></div>
+        <div class="field"><label>حجم (GB)</label><input id="wgVol" type="number" value="10" /></div>
+        <div class="field"><label>زمان (روز)</label><input id="wgDays" type="number" value="30" /></div>
+        <div class="field"><label>سرور (به ترتیب)</label><select id="wgServerSelect"></select></div>
+        <div class="field">
+          <label>سیم کارت / اپراتور</label>
+          <select id="wgSim"><option>همراه اول</option><option>ایرانسل</option><option>رایتل</option></select>
+        </div>
+        <div class="field"><label>MTU</label><input id="wgMtu" type="number" value="1380" /></div>
+        <button class="btn btn-green" style="width:100%" onclick="saveProfilePreset()">ذخیره تنظیمات پروفایل</button>
+      </div>
+    </section>
+
+    <section id="tab-dns" class="hidden">
+      <div class="card">
+        <div class="section-title"><span>ساخت DNS</span></div>
+        <div class="field"><label>DNS اصلی</label><input id="dns1" value="1.1.1.1" /></div>
+        <div class="field"><label>DNS کمکی</label><input id="dns2" value="8.8.8.8" /></div>
+        <button class="btn btn-blue" style="width:100%" onclick="toast('DNS ذخیره شد')">اعمال DNS</button>
+      </div>
+    </section>
+
+    <section id="tab-apn" class="hidden">
+      <div class="card">
+        <div class="section-title"><span>ساخت APN</span></div>
+        <button class="btn btn-green" style="width:100%;margin-bottom:12px;" onclick="toast('پروفایل APN ساخته شد')">تولید APN</button>
+        <div class="stats">
+          <button class="btn btn-soft" onclick="toast('زمان: 30 روز')">زمان</button>
+          <button class="btn btn-soft" onclick="toast('حجم: 10GB')">حجم</button>
+          <button class="btn btn-soft" onclick="toast('تعداد کاربر: 1')">تعداد کاربر</button>
+          <button class="btn btn-soft" onclick="toast('اپراتور: WireGuard4582')">اپراتور</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <div class="section-title"><span>تنظیمات</span></div>
+        <div class="kv"><span>نام کاربری:</span><strong>misi453743</strong></div>
+        <div class="kv"><span>نام پنل:</span><strong>WireGuard4582</strong></div>
+        <div class="kv"><span>فرمت ساب:</span><strong style="direction:ltr">?sub=WireGuard4582</strong></div>
+        <div class="kv"><span>خروجی فایل:</span><strong style="direction:ltr">.conf</strong></div>
+        <button class="btn btn-soft" style="width:100%;margin-top:12px;" onclick="logout()">خروج از پنل</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" onclick="if(event.target===this) closeDrawer()">
+    <aside class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <strong>منوی مدیریت</strong>
+        <button class="btn btn-soft" onclick="closeDrawer()">✕</button>
+      </div>
+      <button class="menu-btn" onclick="nav('dashboard')"><span>داشبورد</span><span>📈</span></button>
+      <button class="menu-btn" onclick="nav('create-wg')"><span>ساخت وایرگارد</span><span>🛡</span></button>
+      <button class="menu-btn" onclick="nav('dns')"><span>ساخت DNS</span><span>🌐</span></button>
+      <button class="menu-btn" onclick="nav('apn')"><span>ساخت APN</span><span>📶</span></button>
+      <button class="menu-btn" onclick="nav('users')"><span>کاربران</span><span>👥</span></button>
+      <button class="menu-btn" onclick="nav('settings')"><span>تنظیمات</span><span>⚙</span></button>
+      <div style="text-align:center;color:var(--muted);font-size:0.8rem;margin-top:18px;">WireGuard4582</div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const AUTH_USER = "misi453743";
+    const AUTH_PASS = "WireGuard4582";
+    const PANEL_NAME = "WireGuard4582";
+
+    const SERVERS = [
+      { id: "WireGuard4582-1", name: "سرور جدید",      active: true,  vol: "1.0GB", days: "30/روز", ip: "10.66.66.2/32", sim: "ایرانسل",  mtu: 1380 },
+      { id: "WireGuard4582-2", name: "سرور جدید1",     active: false, vol: "0.2GB", days: "1/روز",  ip: "10.66.66.3/32", sim: "همراه اول", mtu: 1380 },
+      { id: "WireGuard4582-3", name: "فیلتری۲",        active: false, vol: "0.1GB", days: "1/روز",  ip: "10.66.66.4/32", sim: "ایرانسل",  mtu: 1360 },
+      { id: "WireGuard4582-4", name: "آمریکا تانل",     active: true,  vol: "5.0GB", days: "30/روز", ip: "10.66.66.5/32", sim: "همراه اول", mtu: 1380 },
+      { id: "WireGuard4582-5", name: "جدید",           active: true,  vol: "5.0GB", days: "30/روز", ip: "10.66.66.6/32", sim: "رایتل",    mtu: 1380 },
+      { id: "WireGuard4582-6", name: "سرور جدیدد",     active: false, vol: "0.5GB", days: "1/روز",  ip: "10.66.66.7/32", sim: "ایرانسل",  mtu: 1360 }
+    ];
+
+    let currentIdx = 0;
+    let panelOn = true;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => (el.style.display = "none"), 2000);
+    }
+
+    function openPanel() {
+      document.getElementById("loginError").textContent = "";
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("panelApp").classList.remove("hidden");
+      showTab("dashboard");
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const u = document.getElementById("loginUser").value.trim();
+      const p = document.getElementById("loginPass").value.trim();
+      if (u === AUTH_USER && p === AUTH_PASS) {
+        try { sessionStorage.setItem("wg4582_auth", "1"); } catch {}
+        openPanel();
+      } else {
+        document.getElementById("loginError").textContent = "نام کاربری یا رمز عبور اشتباه است.";
+      }
+    });
+
+    function logout() {
+      try { sessionStorage.removeItem("wg4582_auth"); } catch {}
+      document.getElementById("panelApp").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+      document.getElementById("loginPass").value = "";
+    }
+
+    function openDrawer() { document.getElementById("drawerBackdrop").style.display = "block"; }
+    function closeDrawer() { document.getElementById("drawerBackdrop").style.display = "none"; }
+
+    function showTab(name) {
+      document.querySelectorAll("section[id^='tab-']").forEach(s => s.classList.add("hidden"));
+      const target = document.getElementById("tab-" + name);
+      if (target) target.classList.remove("hidden");
+      if (name === "subview") syncSubView();
+    }
+
+    function nav(name) { closeDrawer(); showTab(name); }
+
+    function togglePower() {
+      panelOn = !panelOn;
+      const b = document.getElementById("panelStateBadge");
+      b.textContent = panelOn ? "فعال" : "غیرفعال";
+      b.className = "badge " + (panelOn ? "on" : "off");
+      toast(panelOn ? "پنل فعال شد" : "پنل غیرفعال شد");
+    }
+
+    function buildSubUrl(server) {
+      const origin = window.location.origin;
+      const path = window.location.pathname || "/";
+      const base = !origin || origin === "null" ? "https://wireguard4582.local/sub" : origin + path;
+      return `${base}?sub=${encodeURIComponent(PANEL_NAME)}&node=${encodeURIComponent(server.id)}`;
+    }
+
+    function copySub() {
+      const val = document.getElementById("viewSubLink").value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      toast("لینک اشتراک کپی شد");
+    }
+
+    function buildConfTemplate(s) {
+      const dns1 = document.getElementById("dns1")?.value || "1.1.1.1";
+      const dns2 = document.getElementById("dns2")?.value || "8.8.8.8";
+      return [
+        `# ${PANEL_NAME} - ${s.name}`,
+        "[Interface]",
+        "PrivateKey = <PRIVATE_KEY>",
+        `Address = ${s.ip}`,
+        `DNS = ${dns1}, ${dns2}`,
+        `MTU = ${s.mtu}`,
+        "",
+        "[Peer]",
+        "PublicKey = <PUBLIC_KEY>",
+        "Endpoint = <ENDPOINT>:51820",
+        "AllowedIPs = 0.0.0.0/0, ::/0",
+        "PersistentKeepalive = 
